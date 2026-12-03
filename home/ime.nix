@@ -38,6 +38,77 @@ let
       showTabToSelect = "True";
     };
   };
+
+  # hazkey-server のプロファイル。JSON は hazkey-server 自身が
+  # alwaysPrintEnumsAsInts で書き出す形式に合わせ、enum は整数で指定する。
+  # 読み込み側は JSON に無いキーを既定値で補完しないため、全フィールドを明示する。
+  # 値を変えたら `nixos-rebuild switch` 後、hazkey-server を再起動する。
+  hazkeyProfile = {
+    profileName = "Default";
+    # 1 = AUTO_CONVERT_DISABLED, 3 = AUTO_CONVERT_FOR_MULTIPLE_CHARS
+    autoConvertMode = 3;
+    # 3 = AUX_TEXT_SHOW_WHEN_CURSOR_NOT_AT_END
+    auxTextMode = 3;
+    # 2 = SUGGESTION_LIST_SHOW_NORMAL_RESULTS, 3 = SUGGESTION_LIST_SHOW_PREDICTIVE_RESULTS
+    # 3 は予測候補も出す。入力速度より候補の豊富さを取るなら 3、
+    # 打鍵あたりのコストを少しでも削るなら 2。
+    suggestionListMode = 3;
+    useRichSuggestion = false;
+    numSuggestions = 3;
+    numCandidatesPerPage = 9;
+    useRichCandidates = false;
+    useInputHistory = true;
+    stopStoreNewHistory = false;
+    specialConversionMode = {
+      commaSeparatedNumber = true;
+      mailDomain = true;
+      calendar = true;
+      time = true;
+      romanTypography = true;
+      unicodeCodepoint = true;
+      hazkeyVersion = true;
+      halfwidthKatakana = true;
+      extendedEmoji = true;
+    };
+    enabledKeymaps = [
+      {
+        name = "Fullwidth Number";
+        isBuiltIn = true;
+        filename = "Fullwidth Number";
+      }
+      {
+        name = "Fullwidth Symbol";
+        isBuiltIn = true;
+        filename = "Fullwidth Symbol";
+      }
+      {
+        name = "Japanese Symbol";
+        isBuiltIn = true;
+        filename = "Japanese Symbol";
+      }
+      {
+        name = "Fullwidth Space";
+        isBuiltIn = true;
+        filename = "Fullwidth Space";
+      }
+    ];
+    enabledTables = [
+      {
+        name = "Romaji";
+        isBuiltIn = true;
+        filename = "Romaji";
+      }
+    ];
+    submodeEntryPointChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    zenzaiBackendDeviceName = "CPU";
+    zenzaiEnable = true;
+    # 1 打鍵あたりの推論回数。小さいほど速いが変換品質が落ちる。
+    zenzaiInferLimit = 10;
+    # 左文脈 40 文字をプロンプトに前置する。OFF にすると打鍵ごとのコストは下がるが
+    # 文脈依存の変換が効かなくなるため有効のまま。
+    zenzaiContextualMode = true;
+    zenzaiProfile = "";
+  };
 in
 
 {
@@ -47,5 +118,6 @@ in
     "fcitx5/profile".source = profile;
     "fcitx5/config".source = config;
     "fcitx5/conf/hazkey.conf".source = hazkey;
+    "hazkey/config.json".source = (pkgs.formats.json {}).generate "hazkey-config.json" [ hazkeyProfile ];
   };
 }
