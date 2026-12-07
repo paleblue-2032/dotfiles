@@ -53,7 +53,7 @@ let
     # 3 は予測候補も出す。入力速度より候補の豊富さを取るなら 3、
     # 打鍵あたりのコストを少しでも削るなら 2。
     suggestionListMode = 3;
-    useRichSuggestion = false;
+    useRichSuggestion = true;
     numSuggestions = 3;
     numCandidatesPerPage = 9;
     useRichCandidates = false;
@@ -101,7 +101,7 @@ let
     ];
     submodeEntryPointChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     zenzaiBackendDeviceName = "CPU";
-    zenzaiEnable = true;
+    zenzaiEnable = false;
     # 1 打鍵あたりの推論回数。小さいほど速いが変換品質が落ちる。
     zenzaiInferLimit = 10;
     # 左文脈 40 文字をプロンプトに前置する。OFF にすると打鍵ごとのコストは下がるが

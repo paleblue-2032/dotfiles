@@ -64,5 +64,7 @@ in
     inputs.momoi-say.packages.${pkgs.system}.momoisay
     inputs.clpcat.packages.${pkgs.system}.clpcat
     inputs.yohaku.packages.${pkgs.system}.yohaku
+    # コマンド名は agy（Gemini CLI の後継）
+    inputs.antigravity-nix.packages.${pkgs.system}.google-antigravity-cli
   ];
 }

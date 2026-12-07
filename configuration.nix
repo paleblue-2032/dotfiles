@@ -12,6 +12,7 @@
     ./modules/packages.nix
     ./modules/programs.nix
     ./modules/fonts.nix
+    ./modules/virtualbox.nix
   ];
 
   documentation.enable = false;

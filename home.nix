@@ -6,6 +6,7 @@
     ./home/programs.nix
     ./home/zsh.nix
     ./home/conky.nix
+    ./home/floorp.nix
     ./home/gnome.nix
     ./home/ime.nix
     ./home/niri.nix

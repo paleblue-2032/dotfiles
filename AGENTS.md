@@ -8,7 +8,7 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 - Flake は `flake.nix`（git root = flake root = `~/dotfiles`。リポジトリ直下がそのまま Nix 設定）。`/etc/nixos/flake.nix` は `~/dotfiles/flake.nix` への symlink
 - ホスト名 `Liberty-pad`（ThinkPad E14 Gen4 AMD / AMD iGPU）。ユーザー `paleblue_2032`（`wheel` / `networkmanager` / `video`、shell は zsh）
 - nixpkgs `nixos-26.05` / home-manager `release-26.05`、stateVersion `26.05`（system / home 両方）
-- inputs: `nixpkgs`, `nixos-hardware`, `home-manager`, `niri`(sodiboo), `noctalia`, `noctalia-greeter`, `nix-hazkey`, `llm-agents`(numtide), `momoi-say`, `clpcat`, `yohaku`, `dpgk`（`flake = false`。`home/packages.nix` で `buildGoModule`）
+- inputs: `nixpkgs`, `nixos-hardware`, `home-manager`, `niri`(sodiboo), `noctalia`, `noctalia-greeter`, `nix-hazkey`, `llm-agents`(numtide), `momoi-say`, `clpcat`, `yohaku`, `dpgk`（`flake = false`。`home/packages.nix` で `buildGoModule`）、`antigravity-nix`(jacopone)
 - ディレクトリ役割:
   - `configuration.nix` — system モジュールの import 一覧（boot / nix-settings / networking / locale / desktop / services / users / packages / programs / fonts）
   - `modules/` — NixOS システムモジュール（`modules/desktop.nix` が `modules/desktop/*` を束ねる）
@@ -55,11 +55,15 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 
 ## Floorp (ブラウザ)
 
-- `home/programs.nix` の `programs.floorp` で宣言する。`home/packages.nix` の `floorp-bin` は**併記しない**
+- `home/floorp.nix` の `programs.floorp` で宣言する（`home/programs.nix` から分離済み）。`home/packages.nix` の `floorp-bin` は**併記しない**
 - **罠**: Floorp 本体はプロファイルを `~/.config/floorp` に作るが、home-manager の `programs.floorp` の既定 `configPath` は `.floorp`。`configPath = ".config/floorp"` を明示しないと別ディレクトリが作られ、既存プロファイルが置き去りになる。既存プロファイルは `profiles.default.path = "sh5s5mvr.default"` で引き継ぐ
 - **罠**: `configPath` を既定から変えるとラッパーに `MOZ_APP_DATA` が入り、`policies` を設定すると `policies.json` が入るため **derivation が変わる**。`home.packages` の `floorp-bin` と併記すると `buildEnv` が `bin/floorp` の衝突で失敗する（HM 世代が更新されない）
 - **罠**: `user.js` は毎起動で `prefs.js` を上書きする。GUI で変えた設定は rebuild / 再起動で宣言値に戻る
 - **罠**: `floorp.design.configs` / `floorp.workspaces.*` / `floorp.panelSidebar.*` は JSON 文字列を丸ごと置換する pref。Nix で部分指定するとキー欠落で機能が壊れるため触らず、GUI で設定する
+- **罠**: Floorp 12.17.2（Firefox 155 ベース）には `media.ffmpeg.vaapi.enabled` が存在しない。HW デコードは `media.hardware-video-decoding.enabled`（既定 true）で自動判定されるため、VA-API 用 pref を足しても効かない
+- 軽量化 pref の実既定値（このビルドで確認済み）: `browser.tabs.unloadOnLowMemory` = false / `browser.tabs.remote.warmup.enabled` = true / `browser.newtab.preload` = true / `browser.sessionstore.interval` = 15000ms / `browser.sessionstore.restore_pinned_tabs_on_demand` = false / `browser.pagethumbnails.capturing_disabled` = 未定義
+- **罠**: `browser.tabs.unloadOnLowMemory` は Linux では commit space 残 200MB 未満 または空きメモリ 5% 未満のときしか発動しない（`TabUnloader.sys.mjs`）。通常利用ではほぼ何も起きないので過度な期待はしない
+- **罠**: `accessibility.force_disabled = 1` はスクリーンリーダー等を使わない前提。読み上げが必要になったら外す
 - 既定ブラウザは Chrome のまま（`home/xdg.nix` の `xdg.mimeApps` と `BROWSER`）。Floorp を既定にするなら両方の変更が要る
 
 ## IME (fcitx5 + hazkey)
@@ -106,6 +110,15 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
   - **罠**: niri の全体 `opacity 0.9` を打ち消すため、`home/niri.nix` の `window-rule { match app-id="^yohaku$"; opacity 1.0 }` で yohaku だけ不透明にしている
   - ビルド / テスト用に `cmake`・`ninja`・`wtype` を `modules/packages.nix` に追加済み（`wtype` は niri/Wayland でのキー送出に使う）
   - アプリ実装の詳細（QML のメニュー・透過・性能など）は yohaku リポジトリ側の AGENTS.md を参照
+
+## Google Antigravity (CLI: agy)
+
+- 非公式 flake `jacopone/antigravity-nix` を input に追加し、`home/packages.nix` で `google-antigravity-cli` のみ導入（コマンド名 `agy`）。GUI 版（`google-antigravity` = Antigravity App、`google-antigravity-ide` = IDE）は未導入
+- **罠**: 2026年5月の Antigravity 2.0 で製品が3分割された。flake の `default` / `google-antigravity` は **IDE ではなく App**。IDE が欲しい場合は `google-antigravity-ide`（もしくは `-no-fhs`）を明示する
+- **罠**: GUI 版は `buildFHSEnv` + bubblewrap の既定版だと `no_new_privileges` により統合ターミナルで `sudo` / `pkexec` が使えない。`-no-fhs` 版（autoPatchelf）なら回避でき、IDE のエージェントは同 flake の `agy` をバックエンドに使う（`~/.gemini/bin` に落ちるバイナリは NixOS では `nix-ld` 無しで動かない）
+- CLI は単一バイナリを `autoPatchelfHook` でパッチするだけなので FHS 版の概念は無い。パッケージのバージョンは `artifacts/versions.json` 固定で、更新は `nix flake update antigravity-nix`
+- **罠**: Antigravity の自動アップデートは効かない（store は読み取り専用）。手元で `curl -fsSL https://antigravity.google/cli/install.sh | bash` すると `~/.local/bin` 等に別個体が入り宣言管理と二重化するので使わない
+- 認証情報・設定はユーザー側（`~/.config/...` / `~/.gemini/...`）に生成される。declarative 管理はしていない
 
 ## その他
 

@@ -75,6 +75,12 @@
       url = "git+https://codeberg.org/wvhulle/bootvine";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Google Antigravity（非公式パッケージ）。現状は CLI の `agy` のみ使用
+    antigravity-nix = {
+      url = "github:jacopone/antigravity-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     
   };
 
