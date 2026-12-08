@@ -6,7 +6,7 @@
     description = "paleblue_2032";
     shell = pkgs.zsh;
 
-    # ログアウト後も MCP プロキシ等のユーザーサービスを動かし続ける
+    # ログアウト後もユーザーサービスを動かし続ける
     linger = true;
 
     extraGroups = [
