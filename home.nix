@@ -9,6 +9,7 @@
     ./home/floorp.nix
     ./home/gnome.nix
     ./home/ime.nix
+    ./home/mcp-auth-proxy.nix
     ./home/niri.nix
     ./home/noctalia.nix
     ./home/wezterm.nix

@@ -120,6 +120,20 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 - **罠**: Antigravity の自動アップデートは効かない（store は読み取り専用）。手元で `curl -fsSL https://antigravity.google/cli/install.sh | bash` すると `~/.local/bin` 等に別個体が入り宣言管理と二重化するので使わない
 - 認証情報・設定はユーザー側（`~/.config/...` / `~/.gemini/...`）に生成される。declarative 管理はしていない
 
+## Gemini × Desktop Commander (MCP, OAuth プロキシ)
+
+- 上流 `kuraneko1/gemini-desktop-commander-mcp`（Python 単一ファイルの OAuth 認証プロキシ）を flake input `gemini-desktop-commander-mcp`（`flake = false`、flake ではない）として取り込み、`home/mcp-auth-proxy.nix` で systemd ユーザーサービス 2 本を宣言する
+  - `desktop-commander-bridge`: `npx supergateway --stdio "npx -y @wonderwhy-er/desktop-commander" --outputTransport streamableHttp --stateful --host 127.0.0.1 --port 8010`
+  - `mcp-auth-proxy`: `proxy/server.py` を `MCP_PROXY_PORT=8020` / `MCP_UPSTREAM_PORT=8010` / `MCP_PUBLIC_HOST=liberty-pad.taile34869.ts.net` で起動
+- **罠**: 上流の systemd ユニットは `/usr/bin/npx` / `/usr/bin/python3` 前提で NixOS では動かない。`${pkgs.nodejs_22}/bin/npx` / `${pkgs.python3}/bin/python3` の絶対パスに置き換える（内側の `npx` も絶対パスで渡す）
+- **罠**: nixpkgs に `supergateway` / `desktop-commander` は無い。`nodejs_22` を `home/packages.nix` に入れて npx 経由で取得する（初回 initialize は npm ダウンロードで数分かかる）
+- **罠**: supergateway の `--host 127.0.0.1` は必須。外すと認証プロキシを迂回して全インターフェースに露出する
+- Funnel 公開は **Nix では宣言できない**。`services.tailscale.serve.configFile` は `tailscale serve set-config --all`（Tailscale **Services** 用）を叩くもので、ノード単位の Funnel 設定（`TCP`/`Web`/`AllowFunnel`）を渡すと `config file must have "version" field` で失敗する。初回だけ手動で `tailscale funnel --bg 8020` を実行する（設定は tailscaled に永続化され、再起動後も維持）
+- **罠**: tailnet 側で Funnel が無効だと `Funnel is not enabled on your tailnet` が出る。表示される `https://login.tailscale.com/f/funnel?node=...` を開いて有効化（管理画面で HTTPS 証明書も有効にする）してから再実行
+- **罠**: user サービスをログアウト後も動かすには `users.users.<name>.linger = true`（`users.manageLingering` 既定 true と併用）
+- 秘密ファイルは初回起動時に `~/.config/mcp-auth-proxy/`（`owner_code` / `master_bearer` / `cookie_secret` / `store.json`、0600）へ自動生成される。**中身は表示しない**
+- 検証: `python3 proxy/flow_test.py http://127.0.0.1:8020` が `ALL PASS` ならサーバー側は完成。Gemini 側は `https://<host>/mcp` をカスタムアプリ登録し、`@アプリ名` メンションで呼ぶ（メンション必須）
+
 ## その他
 
 - ロケール: 言語(メッセージ)は英語、地域設定（通貨・数値等）は日本（`modules/locale.nix`）。ただし `LC_TIME` は `en_US` なので日時表示も英語。タイムゾーン `Asia/Tokyo`、`hardwareClockInLocalTime = true`

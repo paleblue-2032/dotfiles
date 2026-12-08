@@ -206,6 +206,19 @@
         "type": "github"
       }
     },
+    "gemini-desktop-commander-mcp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796690193,
+        "narHash": "sha256-79pIey4jRQr4rhewQksY5o/yp6SpgcsOhWEDubbGia4=",
+        "path": "/home/paleblue_2032/Projects/gemini-desktop-commander-mcp",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/paleblue_2032/Projects/gemini-desktop-commander-mcp",
+        "type": "path"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -519,6 +532,7 @@
         "clpcat": "clpcat",
         "commandcode-gui-app": "commandcode-gui-app",
         "dpgk": "dpgk",
+        "gemini-desktop-commander-mcp": "gemini-desktop-commander-mcp",
         "home-manager": "home-manager",
         "leaf": "leaf",
         "llm-agents": "llm-agents",

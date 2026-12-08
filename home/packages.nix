@@ -56,6 +56,8 @@ in
     thunderbird
     agent-browser
     papers
+    # MCP ブリッジ（supergateway / desktop-commander）を npx で動かすため
+    nodejs_22
     pkgs-unstable.lmstudio
     leaf
 

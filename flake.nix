@@ -81,6 +81,15 @@
       url = "github:jacopone/antigravity-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Gemini に Desktop Commander を MCP 接続する OAuth 認証プロキシ。
+    # flake ではない（Python 単一ファイル）のでソースだけ取り込む。
+    # 承認フォーム再送時の invalid_csrf を修正したローカル版を使う
+    # （上流へ還元するまでの間。上流が直したら URL に戻す）
+    gemini-desktop-commander-mcp = {
+      url = "path:/home/paleblue_2032/Projects/gemini-desktop-commander-mcp";
+      flake = false;
+    };
     
   };
 
