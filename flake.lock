@@ -209,8 +209,8 @@
     "gemini-desktop-commander-mcp": {
       "flake": false,
       "locked": {
-        "lastModified": 1796690193,
-        "narHash": "sha256-79pIey4jRQr4rhewQksY5o/yp6SpgcsOhWEDubbGia4=",
+        "lastModified": 1796691412,
+        "narHash": "sha256-E3nuUF5P21fhoGTAkmruAs4bFvbNv3unn8V/YM5ddzI=",
         "path": "/home/paleblue_2032/Projects/gemini-desktop-commander-mcp",
         "type": "path"
       },
