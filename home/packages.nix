@@ -57,6 +57,8 @@ in
     agent-browser
     papers
     pkgs-unstable.lmstudio
+    # Hugging Face CLI（v1 系のためコマンド名は hf）
+    python3Packages.huggingface-hub
     leaf
 
     inputs.llm-agents.packages.${pkgs.system}.command-code
