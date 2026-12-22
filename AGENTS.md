@@ -8,7 +8,7 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 - Flake は `flake.nix`（git root = flake root = `~/dotfiles`。リポジトリ直下がそのまま Nix 設定）。`/etc/nixos/flake.nix` は `~/dotfiles/flake.nix` への symlink
 - ホスト名 `Liberty-pad`（ThinkPad E14 Gen4 AMD / AMD iGPU）。ユーザー `paleblue_2032`（`wheel` / `networkmanager` / `video`、shell は zsh）
 - nixpkgs `nixos-26.05` / home-manager `release-26.05`、stateVersion `26.05`（system / home 両方）
-- inputs: `nixpkgs`, `nixos-hardware`, `home-manager`, `niri`(sodiboo), `noctalia`, `noctalia-greeter`, `nix-hazkey`, `llm-agents`(numtide), `momoi-say`, `clpcat`, `yohaku`, `dpgk`（`flake = false`。`home/packages.nix` で `buildGoModule`）、`antigravity-nix`(jacopone)
+- inputs: `nixpkgs`, `nixos-hardware`, `home-manager`, `niri`(sodiboo), `noctalia`, `noctalia-greeter`, `nix-hazkey`, `llm-agents`(numtide), `momoi-say`, `clpcat`, `yohaku`, `dpgk`（`flake = false`。`home/packages.nix` で `buildGoModule`）、`antigravity-nix`(jacopone)、`nix-cachyos-kernel`(xddxdd)
 - ディレクトリ役割:
   - `configuration.nix` — system モジュールの import 一覧（boot / nix-settings / networking / locale / desktop / services / users / packages / programs / fonts）
   - `modules/` — NixOS システムモジュール（`modules/desktop.nix` が `modules/desktop/*` を束ねる）
@@ -130,6 +130,15 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 - CLI は単一バイナリを `autoPatchelfHook` でパッチするだけなので FHS 版の概念は無い。パッケージのバージョンは `artifacts/versions.json` 固定で、更新は `nix flake update antigravity-nix`
 - **罠**: Antigravity の自動アップデートは効かない（store は読み取り専用）。手元で `curl -fsSL https://antigravity.google/cli/install.sh | bash` すると `~/.local/bin` 等に別個体が入り宣言管理と二重化するので使わない
 - 認証情報・設定はユーザー側（`~/.config/...` / `~/.gemini/...`）に生成される。declarative 管理はしていない
+
+## カーネル (CachyOS)
+
+- `xddxdd/nix-cachyos-kernel`（`release` ブランチ）を flake input に追加し、`modules/boot.nix` で `nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ]` を適用。カーネル本体は `pkgs.cachyosKernels.linux-cachyos-lts-x86_64-v3` を `pkgs.linuxPackagesFor` で包み、`virtualbox` モジュールへ `commonMakeFlags` を引き継ぐ構成
+- バイナリキャッシュは `modules/nix-settings.nix` の `extra-substituters`（`https://cache.lantian.pub/lantian`）と `extra-trusted-public-keys`（`lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=`）で設定
+- **罠**: `flake.nix` の `nix-cachyos-kernel` に `inputs.nixpkgs.follows = "nixpkgs"` を付けない（ハッシュが変わってキャッシュが外れローカルビルドになる）。overlay も `default` ではなく `pinned` を使う
+- **罠**: `overlays.pinned` の `linuxPackages-cachyos-*` をそのまま `boot.kernelPackages` に渡すと、`nix-cachyos-kernel` 側（`nixos-unstable`）とホスト側（`nixos-26.05`）の `virtualbox-host.nix` で `virtualbox` モジュールの引数シグネチャが噛み合わず評価エラーになる（ユーザースペースとのバージョン不一致も起きうる）。カーネル本体だけ `pinned` のキャッシュ済み derivation を使い、`pkgs.linuxPackagesFor` でホスト側のモジュール群を組むことで回避する
+- **罠**: `modules/virtualbox.nix` で VirtualBox ホストモジュール（`vboxdrv`）を有効にしているため、out-of-tree モジュール互換性を優先して LTS + 非 LTO を採用（`latest` や Clang+ThinLTO の `-lto` は `vboxdrv` がビルド失敗／起動不良を起こしやすい）。CPU は Ryzen 5 5625U（Zen 3）のため `x86_64-v3` 対応（`v4` / `zen4` は非対応）
+- **罠**: 初回導入時は `/etc/nix/nix.conf` にキャッシュが未反映のため、`sudo nixos-rebuild switch --option extra-substituters https://cache.lantian.pub/lantian --option extra-trusted-public-keys lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=` で実行してローカルビルドを避ける（2回目以降は通常の `sudo nixos-rebuild switch` でキャッシュが効く）
 
 ## その他
 

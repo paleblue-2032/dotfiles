@@ -88,6 +88,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # CachyOS カーネル。バイナリキャッシュを効かせるため release ブランチを使い、
+    # nixpkgs.follows は指定しない（指定するとハッシュが変わってローカルビルドになる）
+    nix-cachyos-kernel = {
+      url = "github:xddxdd/nix-cachyos-kernel/release";
+    };
+
   };
 
   outputs = inputs@{ self, nixpkgs, nixos-hardware, home-manager, niri, noctalia-greeter,  ... }:
