@@ -2,7 +2,7 @@
   description = "Liberty-pad NixOS Configuration";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -12,7 +12,7 @@
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -77,10 +77,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    bootvine = {
-      url = "git+https://codeberg.org/wvhulle/bootvine";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # NixOS 26.11 で nixpkgs 本体に services.bootvine が取り込まれたため標準モジュールを使用
+    # bootvine = {
+    #   url = "git+https://codeberg.org/wvhulle/bootvine";
+    #   inputs.nixpkgs.follows = "nixpkgs";
+    # };
 
     # Google Antigravity（非公式パッケージ）。現状は CLI の `agy` のみ使用
     antigravity-nix = {
@@ -115,7 +116,8 @@
           ./hardware-configuration.nix
           ./configuration.nix
 
-          inputs.bootvine.nixosModules.default
+          # NixOS 26.11 標準の services.bootvine モジュールを使用
+          # inputs.bootvine.nixosModules.default
 
           nixos-hardware.nixosModules.common-cpu-amd
           nixos-hardware.nixosModules.common-gpu-amd

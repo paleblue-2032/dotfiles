@@ -7,7 +7,7 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 
 - Flake は `flake.nix`（git root = flake root = `~/dotfiles`。リポジトリ直下がそのまま Nix 設定）。`/etc/nixos/flake.nix` は `~/dotfiles/flake.nix` への symlink
 - ホスト名 `Liberty-pad`（ThinkPad E14 Gen4 AMD / AMD iGPU）。ユーザー `paleblue_2032`（`wheel` / `networkmanager` / `video`、shell は zsh）
-- nixpkgs `nixos-26.05` / home-manager `release-26.05`、stateVersion `26.05`（system / home 両方）
+- nixpkgs `nixos-26.11` / home-manager `release-26.11`、stateVersion `26.05`（system / home 両方。初回インストール基準のため据え置き）
 - inputs: `nixpkgs`, `nixos-hardware`, `home-manager`, `niri`(sodiboo), `noctalia`, `noctalia-greeter`, `nix-hazkey`, `llm-agents`(numtide), `momoi-say`, `clpcat`, `yohaku`, `dpgk`（`flake = false`。`home/packages.nix` で `buildGoModule`）、`antigravity-nix`(jacopone)、`nix-cachyos-kernel`(xddxdd)
 - ディレクトリ役割:
   - `configuration.nix` — system モジュールの import 一覧（boot / nix-settings / networking / locale / desktop / services / users / packages / programs / fonts）
@@ -35,6 +35,7 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 ## デスクトップ周のクセ
 
 - WM は **Niri**（`programs.niri.enable`。設定は `home/niri.nix` に KDL を生文字列で記述）。バー・ランチャ等は **Noctalia**（`spawn-at-startup "noctalia"`）
+  - **罠**: `sodiboo/niri-flake` 既定の `niri-stable`（v25.08）は nixpkgs 26.11 で削除された `libdisplay-info_0_2` を参照して評価失敗するため、`modules/desktop/niri-session.nix` で `programs.niri.package = pkgs.niri;` を指定し nixpkgs 同梱版（niri 26.04）を使用している（polkit エージェントや KDL バリデーションは `niri-flake` 側を継続利用）
   - **罠**: Niri は GNOME と違いメディアキー（音量・輝度）を既定で処理しない。`XF86AudioMute` / `XF86MonBrightnessUp` 等を `home/niri.nix` に明示バインドする必要がある。音量は `wpctl`。輝度は `brightnessctl`（`home/packages.nix`）＋ `services.udev.packages`（`modules/desktop/brightness.nix`）＋ ユーザーの `video` グループ登録（`modules/users.nix`）で `/sys/class/backlight` に書き込めるようにする。`video` 追加は再ログインまで反映されない
   - **罠**: Niri 25.05 以降、マウスを左上ホットコーナーに持っていくと overview が既定で toggle される。無効化は `home/niri.nix` の `gestures { hot-corners { off } }`
   - **罠**: niri は `window-rule { blur }` 非対応（設定エラー）。すりガラス的な透過はできない。Noctalia 設定の `compositor_blur = true` は niri では効かないが指定自体は無害
@@ -78,6 +79,7 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 - **罠**: home-manager 側の `i18n.inputMethod` は使わない。NixOS 側の `services.mio`（および `i18n.inputMethod`）と HM 側を混在させるとアドオンが HM の fcitx5 パッケージに入らない。設定ファイルだけを `xdg.configFile` で置く
 - **罠**: 宣言ファイルは読み取り専用。`fcitx5-configtool` での実行時変更は次回 rebuild で戻る。変更は `home/ime.nix` を編集して `sudo nixos-rebuild switch`
 - **罠**: `i18n.inputMethod` を変えた後、実行中 fcitx5 が旧世代だと新アドオン（`mio`）が一覧に出ない。`sudo nixos-rebuild switch` 後に再ログインか `fcitx5 -rd` で再起動し、`systemctl --user restart miod` で常駐デーモンを確認する
+- **罠**: nixpkgs 26.11 の `cargo-setup-hook.sh` が `LIBSQLITE3_SYS_USE_PKG_CONFIG="1"` を既定設定するようになったため、`rusqlite` がシステム `sqlite` への動的リンクに切り替わる。`modules/desktop/input-method.nix` で `services.mio.package` に `pkgs.sqlite` と `NIX_LDFLAGS = "-lsqlite3"`（`libmio.a` を静的リンクする ibus/fcitx5 シム向け）を `overrideAttrs` で補っている
 
 ## 指紋認証 (fprintd)
 
@@ -110,7 +112,7 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 - `dpgk` は `home/packages.nix` で `buildGoModule`（`vendorHash` 固定）。`inputs.dpgk` やバージョンを上げたら **`vendorHash` の更新が必要**（`lib.fakeHash` を入れて build し、出た実ハッシュに置換）
 - **leaf**（ターミナル向け Markdown ビュワー `RivoLink/leaf`）は nixpkgs 未収録。flake input `leaf`（`github:RivoLink/leaf/1.29.3`、`flake = false`）を `home/packages.nix` で `rustPlatform.buildRustPackage` して導入。コマンド名は `leaf`（`leaf [--watch] [--picker] [--inline] [file.md]`、`--inline` で TUI なしの stdout レンダリング）
   - **罠**: nixpkgs の `leaf` は neofetch 風のシステム情報ツールで**別物**。`pkgs.leaf` を入れると Markdown ビュワーにはならない
-  - **罠**: `syntect` の `regex-onig` 用に `cmake` が nativeBuildInputs に必要（oniguruma を同梱ビルドする）
+  - **罠**: `syntect` の `regex-onig` 用に 26.05 以前は `cmake` が必要だったが、nixpkgs 26.11 の `cargo-setup-hook.sh` で `RUSTONIG_SYSTEM_LIBONIG="1"` が既定設定されるようになったため、`nativeBuildInputs` に `pkg-config`、`buildInputs` に `oniguruma` が必須になった
   - **罠**: 同梱テストの一部（`diff_view_rebuild` / `render_preview`）はサンドボックスで失敗するため `doCheck = false` で無効化。バージョン更新は flake input のタグと derivation の `version` を揃える（`cargoLock.lockFile` は input 側の `Cargo.lock` を参照）
 - **clpcat**（タイポで黒猫が拍手して煽る自作CLI）は独立リポジトリ `paleblue-2032/clappingcat_on_terminal` を flake input `clpcat` として取り込み、`home/packages.nix` で導入。コマンドは `clpcat`（Rust / crossterm、動画から生成したモノクロASCIIアニメを埋め込み。`tools/render.py` で作り直せる）
 - **罠**: clpcat のタイポ検知は `home/zsh.nix` の `initContent` の `command_not_found_handler` から呼ぶ。`CLPCAT_DISABLE=1` で無効化。再生中は `q`/`Esc`/`Ctrl-C` で閉じる。端末が狭い（目安 36x22 未満）と猫ではなく短いメッセージだけ出る
@@ -136,14 +138,14 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 - `xddxdd/nix-cachyos-kernel`（`release` ブランチ）を flake input に追加し、`modules/boot.nix` で `nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ]` を適用。カーネル本体は `pkgs.cachyosKernels.linux-cachyos-lts-x86_64-v3` を `pkgs.linuxPackagesFor` で包み、`virtualbox` モジュールへ `commonMakeFlags` を引き継ぐ構成
 - バイナリキャッシュは `modules/nix-settings.nix` の `extra-substituters`（`https://cache.lantian.pub/lantian`）と `extra-trusted-public-keys`（`lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=`）で設定
 - **罠**: `flake.nix` の `nix-cachyos-kernel` に `inputs.nixpkgs.follows = "nixpkgs"` を付けない（ハッシュが変わってキャッシュが外れローカルビルドになる）。overlay も `default` ではなく `pinned` を使う
-- **罠**: `overlays.pinned` の `linuxPackages-cachyos-*` をそのまま `boot.kernelPackages` に渡すと、`nix-cachyos-kernel` 側（`nixos-unstable`）とホスト側（`nixos-26.05`）の `virtualbox-host.nix` で `virtualbox` モジュールの引数シグネチャが噛み合わず評価エラーになる（ユーザースペースとのバージョン不一致も起きうる）。カーネル本体だけ `pinned` のキャッシュ済み derivation を使い、`pkgs.linuxPackagesFor` でホスト側のモジュール群を組むことで回避する
+- **罠**: `overlays.pinned` の `linuxPackages-cachyos-*` をそのまま `boot.kernelPackages` に渡すと、`nix-cachyos-kernel` 側（`nixos-unstable`）とホスト側（`nixos-26.11`）の `virtualbox-host.nix` で `virtualbox` モジュールの引数シグネチャが噛み合わず評価エラーになる（ユーザースペースとのバージョン不一致も起きうる）。カーネル本体だけ `pinned` のキャッシュ済み derivation を使い、`pkgs.linuxPackagesFor` でホスト側のモジュール群を組むことで回避する
 - **罠**: `modules/virtualbox.nix` で VirtualBox ホストモジュール（`vboxdrv`）を有効にしているため、out-of-tree モジュール互換性を優先して LTS + 非 LTO を採用（`latest` や Clang+ThinLTO の `-lto` は `vboxdrv` がビルド失敗／起動不良を起こしやすい）。CPU は Ryzen 5 5625U（Zen 3）のため `x86_64-v3` 対応（`v4` / `zen4` は非対応）
 - **罠**: 初回導入時は `/etc/nix/nix.conf` にキャッシュが未反映のため、`sudo nixos-rebuild switch --option extra-substituters https://cache.lantian.pub/lantian --option extra-trusted-public-keys lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=` で実行してローカルビルドを避ける（2回目以降は通常の `sudo nixos-rebuild switch` でキャッシュが効く）
 
 ## その他
 
 - ロケール: 言語(メッセージ)は英語、地域設定（通貨・数値等）は日本（`modules/locale.nix`）。ただし `LC_TIME` は `en_US` なので日時表示も英語。タイムゾーン `Asia/Tokyo`、`hardwareClockInLocalTime = true`
-- boot: grub（EFI, `device = "nodev"`）+ OS prober、`boot.loader.timeout = 10`、`/swapfile`（`modules/boot.nix` の `swapDevices` で `size = 8192` = 8 GiB を宣言し、初回起動時に自動作成）。systemd-boot は無効。splash は `modules/assets/boot-splash.png`
+- boot: grub（EFI, `device = "nodev"`）+ OS prober、`boot.loader.timeout = 10`、`/swapfile`（`modules/boot.nix` の `swapDevices` で `size = 8192` = 8 GiB を宣言し、初回起動時に自動作成）。systemd-boot は無効。splash は `modules/assets/boot-splash.png`。`services.bootvine` は NixOS 26.11 で標準モジュールに取り込まれたため外部 `bootvine` flake input はコメントアウト済み
 - Nix: `nix-settings.nix` で flakes・`auto-optimise-store = true`・`allowUnfree = true`。`configuration.nix` で `documentation.enable = false`
 - git user は `paleblue-2032` / `renshin0011_2112@icloud.com`。remote は `paleblue-2032/dotfiles`
 - `.commandcode/`（taste / plans など）は `.gitignore` 済みで管理対象外

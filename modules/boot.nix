@@ -8,7 +8,7 @@
 
   # VirtualBox (vboxdrv) との互換性を優先して LTS + 非 LTO を選択。
   # CPU (Ryzen 5 5625U / Zen 3) が x86-64-v3 対応のため x86_64-v3 最適化版を使用。
-  # pinned 側の linuxPackages-* は nixos-unstable 基準でホスト側 (nixos-26.05) の
+  # pinned 側の linuxPackages-* は nixos-unstable 基準でホスト側 (nixos-26.11) の
   # virtualbox-host モジュールと引数・バージョンが噛み合わないため、
   # カーネル本体のみ pinned のキャッシュ済み derivation を使い、モジュール群はホスト側で組む
   boot.kernelPackages =

@@ -33,6 +33,12 @@ in
     inputMethod = "fcitx5";
     daemon = true;
     panel = false;
+    # nixpkgs 26.11 の cargo-setup-hook が LIBSQLITE3_SYS_USE_PKG_CONFIG=1 を立てるため、
+    # システム sqlite と C/C++ シム (ibus/fcitx5) 向けの -lsqlite3 を補う
+    package = inputs.mio.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+      buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.sqlite ];
+      NIX_LDFLAGS = "${old.NIX_LDFLAGS or ""} -lsqlite3";
+    });
   };
 
   # hazkey は mio に移行したため無効化

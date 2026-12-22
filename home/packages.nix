@@ -30,7 +30,12 @@ let
 
     cargoLock.lockFile = "${inputs.leaf}/Cargo.lock";
 
-    nativeBuildInputs = [ pkgs.cmake ];
+    # 26.11 の buildRustPackage は RUSTONIG_SYSTEM_LIBONIG を設定するため pkg-config + oniguruma を渡す
+    nativeBuildInputs = [
+      pkgs.cmake
+      pkgs.pkg-config
+    ];
+    buildInputs = [ pkgs.oniguruma ];
 
     doCheck = false;
 
