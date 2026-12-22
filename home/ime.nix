@@ -4,18 +4,20 @@ let
   ini = pkgs.formats.ini { };
   iniGlobal = pkgs.formats.iniWithGlobalSection { };
 
-  # fcitx5 の入力メソッド構成。jp 配列 + Hazkey を既定にする。
+  # fcitx5 の入力メソッド構成。jp 配列 + mio を既定にする（旧 hazkey は復帰用にコメントアウト）。
   profile = ini.generate "fcitx5-profile" {
     GroupOrder."0" = "Default";
 
     "Groups/0" = {
       Name = "Default";
       "Default Layout" = "jp";
-      DefaultIM = "hazkey";
+      # DefaultIM = "hazkey";
+      DefaultIM = "mio";
     };
 
     "Groups/0/Items/0".Name = "keyboard-jp";
-    "Groups/0/Items/1".Name = "hazkey";
+    # "Groups/0/Items/1".Name = "hazkey";
+    "Groups/0/Items/1".Name = "mio";
   };
 
   # 入力切替キー。Zenkaku_Hankaku を残す。
@@ -36,6 +38,18 @@ let
     globalSection = {
       LastVersion = "0.2.1";
       showTabToSelect = "True";
+    };
+  };
+
+  # Classic UI のテーマ設定。Mio 同梱の「水脈」ダークテーマを適用する。
+  classicui = iniGlobal.generate "fcitx5-classicui" {
+    globalSection = {
+      "Vertical Candidate List" = "True";
+      Theme = "mio";
+      DarkTheme = "mio";
+      UseDarkTheme = "True";
+      UseAccentColor = "False";
+      Font = "Noto Sans CJK JP 11";
     };
   };
 
@@ -117,6 +131,7 @@ in
   xdg.configFile = {
     "fcitx5/profile".source = profile;
     "fcitx5/config".source = config;
+    "fcitx5/conf/classicui.conf".source = classicui;
     "fcitx5/conf/hazkey.conf".source = hazkey;
     "hazkey/config.json".source = (pkgs.formats.json {}).generate "hazkey-config.json" [ hazkeyProfile ];
   };

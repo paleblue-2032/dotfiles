@@ -66,6 +66,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # リポジトリが private の間はローカル git から取得（public 化後は github:paleblue-2032/mio へ変更可）
+    mio = {
+      url = "git+file:///home/paleblue_2032/Projects/mio";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     yohaku = {
       url = "github:paleblue-2032/yohaku";
       inputs.nixpkgs.follows = "nixpkgs";

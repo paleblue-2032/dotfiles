@@ -66,19 +66,18 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 - **罠**: `accessibility.force_disabled = 1` はスクリーンリーダー等を使わない前提。読み上げが必要になったら外す
 - 既定ブラウザは Chrome のまま（`home/xdg.nix` の `xdg.mimeApps` と `BROWSER`）。Floorp を既定にするなら両方の変更が要る
 
-## IME (fcitx5 + hazkey)
+## IME (fcitx5 + mio / 旧 hazkey)
 
-- `nix-hazkey` flake の `nixosModules.hazkey` を `modules/desktop/input-method.nix` で import し `services.hazkey.enable = true`（hazkey-server は systemd ユーザーサービス、fcitx5 アドオンと hazkey-settings は自動導入）
-- fcitx5 アドオンは `fcitx5-gtk` / `qt6Packages.fcitx5-configtool`。mozc はコメントアウトで無効化済み
+- 自作日本語入力 `mio` の flake（`inputs.mio`、private の間は `git+file:///home/paleblue_2032/Projects/mio`、public 化後は `github:paleblue-2032/mio`）から `inputs.mio.nixosModules.default` を `modules/desktop/input-method.nix` で import し、`services.mio = { enable = true; inputMethod = "fcitx5"; daemon = true; panel = false; };` を有効化（292 万語 `mozc.dict`・fcitx5 アドオン `mio.so`・`miod` systemd ユーザーサービス・`mio-settings` が自動導入される）
+- `nix-hazkey`（`services.hazkey`）と `fcitx5-mozc` は復帰用にコメントアウトで保持
+- fcitx5 アドオンは `fcitx5-gtk` / `qt6Packages.fcitx5-configtool` + `services.mio` が追加する `mio`。AI モデルは `~/.local/share/mio/models/mio-zenz-v1-medium-q4_k_m.gguf` を `miod` が自動検出して非同期リランクに使用する
 - **ユーザー設定は `home/ime.nix` で宣言的に管理**。`xdg.configFile` で以下を生成する（読み取り専用 symlink）
-  - `~/.config/fcitx5/profile`: `keyboard-jp` + `hazkey`、`DefaultIM=hazkey`、`Default Layout=jp`
+  - `~/.config/fcitx5/profile`: `keyboard-jp` + `mio`、`DefaultIM=mio`、`Default Layout=jp`
   - `~/.config/fcitx5/config`: `Control+space` / `Zenkaku_Hankaku` などの切替キー
-  - `~/.config/fcitx5/conf/hazkey.conf`: `LastVersion=0.2.1`、`showTabToSelect=True`
-- **罠**: home-manager 側の `i18n.inputMethod` は使わない。nix-hazkey は `i18n.inputMethod` と同じマネージャーを要求するため、NixOS 側の `services.hazkey` と HM 側の `i18n.inputMethod` を混在させると Hazkey アドオンが HM の fcitx5 パッケージに入らない。設定ファイルだけを `xdg.configFile` で置く
-- **罠**: 宣言ファイルは読み取り専用。`fcitx5-configtool` / `hazkey-settings` での実行時変更は次回 rebuild で戻る。変更は `home/ime.nix` を編集して `sudo nixos-rebuild switch`
-- **罠**: nix-hazkey のバージョンを上げたら `home/ime.nix` の `LastVersion` も合わせる（現在 0.2.1）
-- **罠**: `i18n.inputMethod` を変えた後、実行中 fcitx5 が旧世代だと新アドオン（Hazkey）が一覧に出ない。再ログインか `fcitx5 -rd` で再起動が必要。無効化した mozc は `~/.config/fcitx5/profile` からは自動で外れる
-- 移行時は `~/.config/fcitx5` と `~/.local/state/hazkey` をコピーしない。プロファイルは `home/ime.nix` から生成され、学習データは新環境で作り直す
+  - `hazkey.conf` / `hazkey/config.json` は復帰用に残置
+- **罠**: home-manager 側の `i18n.inputMethod` は使わない。NixOS 側の `services.mio`（および `i18n.inputMethod`）と HM 側を混在させるとアドオンが HM の fcitx5 パッケージに入らない。設定ファイルだけを `xdg.configFile` で置く
+- **罠**: 宣言ファイルは読み取り専用。`fcitx5-configtool` での実行時変更は次回 rebuild で戻る。変更は `home/ime.nix` を編集して `sudo nixos-rebuild switch`
+- **罠**: `i18n.inputMethod` を変えた後、実行中 fcitx5 が旧世代だと新アドオン（`mio`）が一覧に出ない。`sudo nixos-rebuild switch` 後に再ログインか `fcitx5 -rd` で再起動し、`systemctl --user restart miod` で常駐デーモンを確認する
 
 ## 指紋認証 (fprintd)
 
@@ -90,7 +89,19 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 
 ## フォント
 
-- `modules/fonts.nix` で Noto（本文 + CJK sans/serif + color-emoji）、BIZ UD Gothic、corefonts を導入、`fontDir.enable = true`
+- `modules/fonts.nix` で Noto（本文 + CJK sans/serif + color-emoji）、BIZ UD Gothic、PlemolJP NF（`PlemolJP Console NF`）、`nerd-fonts.symbols-only`（`Symbols Nerd Font Mono`）、corefonts を導入、`fontDir.enable = true`（`moralerspace-hw` はコメントアウトで保持）
+- **罠**: nixpkgs 26.05 では `moralerspace-nf` / `moralerspace-hwnf` が削除され `moralerspace` / `moralerspace-hw` に統合されている（v2.0.0 から Nerd Fonts が標準同梱）
+
+## Emacs
+
+- `home/emacs.nix` の `programs.emacs` で `pkgs.emacs-pgtk`（Emacs 30.2、Wayland ネイティブ + ネイティブコンパイル）と全 elisp パッケージ・`treesit-grammars.with-grammars` を宣言管理。`modules/packages.nix` の通常 `emacs` は `bin/emacs` 衝突防止のためコメントアウトで保持
+- 設定本体（`early-init.el`・`init.el`）も `home/emacs.nix` 内に文字列として完結させ、`xdg.configFile` で `~/.config/emacs/` に読み取り専用配置
+- UI・操作性: Emacs 標準キーバインドベース、`doom-dracula`（WezTerm / Noctalia と統一）、フォントは `PlemolJP Console NF` + `Symbols Nerd Font Mono`、Vertico / Orderless / Marginalia / Consult / Embark + Corfu / Cape + 内蔵 `eglot` / `which-key` / `project.el` + `treesit-auto` + `magit` / `vterm` / `envrc`（`nix-direnv` 連携）。Niri の透過は既定（`opacity 0.9`）のまま
+- 検索・LSP ツール（`ripgrep`, `fd`, `nixd`, `nixfmt`, `rust-analyzer`, `gopls`, `basedpyright`, `ruff`, `clang-tools`, `tinymist`, `marksman`）は `home/emacs.nix` の `home.packages` でグローバル導入
+- **罠**: `~/.emacs` や `~/.emacs.d` が存在すると Emacs は `~/.config/emacs/init.el` を読み込まない（探索順: `~/.emacs` → `~/.emacs.d/init.el` → `~/.config/emacs/init.el`）。移行時は既存ファイルを退避する
+- **罠**: `early-init.el` で `(setq package-enable-at-startup nil)` にすると、Nix の `emacsWithPackages` が配置する `*-autoloads.el` が読み込まれず `use-package` の `:init` で `void-function` が発生する。外部取得は `(setq package-archives nil)` で止め、起動時有効化するパッケージは `:demand t` + `:config` でロードする
+- **罠**: `init.el` は Nix store への読み取り専用 symlink のため、`custom-file` と `no-littering` の出力先を `~/.local/state/emacs/` 配下に逃がしている
+- **罠**: `home/ime.nix` の fcitx5 が `Control+space` を入力切替キーにしているため、Emacs のマーク設定は `C-@` または `expand-region`（`C-=`）を併用する
 
 ## パッケージ・運用
 

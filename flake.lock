@@ -287,6 +287,43 @@
         "type": "github"
       }
     },
+    "mio": {
+      "inputs": {
+        "mio-dict": "mio-dict",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796953935,
+        "narHash": "sha256-I0JljDRcUseXiQACKW/NF1DDL60u7vyyHaOaYLoGXaU=",
+        "ref": "refs/heads/main",
+        "rev": "aa1decea49973d2e5aac2d216adcc3e1f7544975",
+        "revCount": 248,
+        "type": "git",
+        "url": "file:///home/paleblue_2032/Projects/mio"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/paleblue_2032/Projects/mio"
+      }
+    },
+    "mio-dict": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796667056,
+        "narHash": "sha256-oWIdvldoZo/0FYIl0yqsdw8U21fz/4TCa8Kr51B1vLA=",
+        "owner": "paleblue-2032",
+        "repo": "mio-dict",
+        "rev": "5161c02672cd95b60f9d4ac02f90eaef43854742",
+        "type": "github"
+      },
+      "original": {
+        "owner": "paleblue-2032",
+        "repo": "mio-dict",
+        "type": "github"
+      }
+    },
     "momoi-say": {
       "inputs": {
         "flake-utils": "flake-utils_2",
@@ -522,6 +559,7 @@
         "home-manager": "home-manager",
         "leaf": "leaf",
         "llm-agents": "llm-agents",
+        "mio": "mio",
         "momoi-say": "momoi-say",
         "niri": "niri",
         "nix-hazkey": "nix-hazkey",

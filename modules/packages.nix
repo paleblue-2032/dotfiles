@@ -2,7 +2,8 @@
 
 {
   environment.systemPackages = with pkgs; [
-    emacs
+    # Emacs 本体は home/emacs.nix の programs.emacs (emacs-pgtk) に一本化
+    # emacs
     gcc
     cmake
     ninja    
