@@ -23,12 +23,17 @@
 
   boot.loader.systemd-boot.enable = false;
 
-  boot.loader.efi.canTouchEfiVariables = true;
+  # ディスク直指定（\EFI\BOOT\BOOTX64.EFI）で起動する構成に合わせ、
+  # NVRAM には触れずフォールバックパスを毎回自動更新させる
+  # （efiInstallAsRemovable = true を有効にするには canTouchEfiVariables = false が必須）
+  # boot.loader.efi.canTouchEfiVariables = true;
+  boot.loader.efi.canTouchEfiVariables = false;
 
   boot.loader.grub = {
     enable = true;
     device = "nodev";
     efiSupport = true;
+    efiInstallAsRemovable = true;
 
     splashImage = ./assets/boot-splash.png;
 

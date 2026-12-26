@@ -145,7 +145,8 @@ Liberty-pad（Lenovo ThinkPad E14 Gen4 AMD）の NixOS + home-manager dotfiles �
 ## その他
 
 - ロケール: 言語(メッセージ)は英語、地域設定（通貨・数値等）は日本（`modules/locale.nix`）。ただし `LC_TIME` は `en_US` なので日時表示も英語。タイムゾーン `Asia/Tokyo`、`hardwareClockInLocalTime = true`
-- boot: grub（EFI, `device = "nodev"`）+ OS prober、`boot.loader.timeout = 10`、`/swapfile`（`modules/boot.nix` の `swapDevices` で `size = 8192` = 8 GiB を宣言し、初回起動時に自動作成）。systemd-boot は無効。splash は `modules/assets/boot-splash.png`。`services.bootvine` は NixOS 26.11 で標準モジュールに取り込まれたため外部 `bootvine` flake input はコメントアウト済み
+- boot: grub（EFI, `device = "nodev"`, `efiInstallAsRemovable = true`, `canTouchEfiVariables = false`）+ OS prober、`boot.loader.timeout = 10`、`/swapfile`（`modules/boot.nix` の `swapDevices` で `size = 8192` = 8 GiB を宣言し、初回起動時に自動作成）。systemd-boot は無効。splash は `modules/assets/boot-splash.png`。`services.bootvine` は NixOS 26.11 で標準モジュールに取り込まれたため外部 `bootvine` flake input はコメントアウト済み
+  - **罠**: ThinkPad UEFI が `NVMe1` のディスク直指定（`\EFI\BOOT\BOOTX64.EFI`）で起動する構成のため、`canTouchEfiVariables = true` のままだと GRUB 更新時に `EFI/NixOS-boot/grubx64.efi` だけ更新されて `BOOTX64.EFI` が取り残され、`symbol 'grub_memcpy' not found` で起動不能になる。`efiInstallAsRemovable = true` + `canTouchEfiVariables = false` でフォールバックパスを自動更新させる（両者は `grub.nix` の assertion でセット指定が必須）
 - Nix: `nix-settings.nix` で flakes・`auto-optimise-store = true`・`allowUnfree = true`。`configuration.nix` で `documentation.enable = false`
 - git user は `paleblue-2032` / `renshin0011_2112@icloud.com`。remote は `paleblue-2032/dotfiles`
 - `.commandcode/`（taste / plans など）は `.gitignore` 済みで管理対象外
